@@ -1,13 +1,71 @@
 const statusEl = document.getElementById('status');
 const resultsEl = document.getElementById('results');
 const countEl = document.getElementById('count');
-let currentResults = [];
+const filtersEl = document.getElementById('filters');
+let allResults = [];
+let groups = {};
+let activeGroup = 'ALL';
+let currentResults = []; // what is currently visible (used by Copy/Download)
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function getGroup(url) {
+  try {
+    const path = new URL(url).pathname;
+    const m = path.match(/\.([a-zA-Z0-9]{1,6})$/);
+    return m ? m[1].toUpperCase() : 'NO EXT';
+  } catch (e) {
+    return 'NO EXT';
+  }
+}
+
+function buildGroups(list) {
+  const g = {};
+  for (const u of list) (g[getGroup(u)] = g[getGroup(u)] || []).push(u);
+  return g;
+}
 
 function render(list) {
-  currentResults = list;
-  countEl.textContent = list.length;
-  resultsEl.innerHTML = list.map(u => `<div>${u}</div>`).join('');
+  allResults = list;
+  groups = buildGroups(list);
+  if (activeGroup !== 'ALL' && !groups[activeGroup]) activeGroup = 'ALL';
+  renderFilters();
+  renderResults();
 }
+
+function renderFilters() {
+  const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+  const chip = (key, label, n) =>
+    `<button class="chip${key === activeGroup ? ' active' : ''}" data-g="${esc(key)}">${esc(label)} (${n})</button>`;
+  filtersEl.innerHTML = names.length
+    ? chip('ALL', 'ALL', allResults.length) + names.map(n => chip(n, n, groups[n].length)).join('')
+    : '';
+}
+
+function renderResults() {
+  if (activeGroup === 'ALL') {
+    currentResults = allResults;
+    const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+    resultsEl.innerHTML = names.map(n =>
+      `<div class="gh">${esc(n)} (${groups[n].length})</div>` +
+      groups[n].map(u => `<div>${esc(u)}</div>`).join('')
+    ).join('');
+  } else {
+    currentResults = groups[activeGroup] || [];
+    resultsEl.innerHTML = currentResults.map(u => `<div>${esc(u)}</div>`).join('');
+  }
+  countEl.textContent = currentResults.length;
+}
+
+filtersEl.addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  activeGroup = b.dataset.g;
+  renderFilters();
+  renderResults();
+});
 
 // This function is injected into the page itself, so fetch() uses the
 // page's own origin/cookies and same-origin script files can be read.
@@ -78,7 +136,9 @@ document.getElementById('copy').addEventListener('click', async () => {
 document.getElementById('download').addEventListener('click', () => {
   const blob = new Blob([currentResults.join('\n')], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
-  chrome.downloads.download({ url, filename: 'extracted-urls.txt' });
+  const name = activeGroup === 'ALL' ? 'extracted-urls.txt'
+    : `extracted-urls-${activeGroup.toLowerCase().replace(/\s+/g, '')}.txt`;
+  chrome.downloads.download({ url, filename: name });
 });
 
 // Auto-run on open
