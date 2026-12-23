@@ -2,34 +2,83 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>URL/Path Extractor- Walid</title>
+<title>URL/Path Extractor - Walid</title>
 <style>
-  body { width: 420px; font-family: -apple-system, Arial, sans-serif; padding: 10px; }
-  h1 { font-size: 14px; margin: 0 0 8px; }
-  #status { font-size: 12px; color: #555; margin-bottom: 6px; }
-  #controls { display: flex; gap: 6px; margin-bottom: 8px; }
-  button { font-size: 12px; padding: 4px 8px; cursor: pointer; }
-  #results { height: 320px; overflow-y: auto; border: 1px solid #ccc; padding: 4px; font-size: 11px; }
-  #results div { padding: 2px 0; border-bottom: 1px solid #eee; word-break: break-all; }
-  #count { font-weight: bold; }
-  #filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-  .chip { font-size: 11px; padding: 2px 7px; border: 1px solid #bbb; border-radius: 10px; background: #f5f5f5; }
-  .chip.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
-  #results .ex { color: #777; border: none; padding: 0; }
-  #results .gh { background: #f0f4ff; font-weight: bold; padding: 3px 4px; position: sticky; top: 0; }
+  :root { --background: #ffffff; --surface: #f4f5f7; --border: #dfe1e6; --text: #172b4d; --muted: #6b778c; --accent: #1a73e8; --accent-soft: #e8f0fe; }
+  @media (prefers-color-scheme: dark) {
+    :root { --background: #1e1f22; --surface: #2a2c31; --border: #3c3f46; --text: #e6e7ea; --muted: #9aa0aa; --accent: #6ea8fe; --accent-soft: #24344d; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { width: 460px; height: 580px; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--background); color: var(--text); font: 12px -apple-system, "Segoe UI", Arial, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 5px 10px; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--background); font-weight: 600; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { font-size: 14px; margin: 0; }
+  #status { color: var(--muted); }
+  .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .switch-row small { display: block; color: var(--muted); margin-top: 1px; word-break: break-all; }
+  .switch-row input { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; }
+  .switch-row input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch-row input:checked { background: var(--accent); }
+  .switch-row input:checked::after { transform: translateX(16px); }
+  #search { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
+  #views { display: flex; gap: 4px; }
+  #views button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .type-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .type-heading b { margin-right: auto; }
+  .link-button { border: none; background: none; padding: 0; color: var(--accent); }
+  #type-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 58px; overflow-y: auto; }
+  #type-list label { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+  #type-list input { margin: 0; accent-color: var(--accent); }
+  #results { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .group-title { position: sticky; top: 0; padding: 4px 8px; background: var(--surface); font-weight: 600; }
+  .row { padding: 4px 8px; border-bottom: 1px solid var(--border); word-break: break-all; }
+  .row a { color: var(--text); text-decoration: none; }
+  .row a:hover { color: var(--accent); text-decoration: underline; }
+  .example { color: var(--muted); }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  footer { display: flex; align-items: center; gap: 6px; }
+  footer span { margin-right: auto; color: var(--muted); }
 </style>
 </head>
 <body>
-  <h1>JS Path / URL Extractor - By Walid</h1>
-  <div id="status">Idle</div>
-  <div id="controls">
-    <button id="run">Scan Page</button>
-    <button id="copy">Copy All</button>
-    <button id="download">Download .txt</button>
+  <header>
+    <div>
+      <h1>JS Path / URL Extractor</h1>
+      <div id="status" role="status">Idle</div>
+    </div>
+    <button id="run">Rescan</button>
+  </header>
+
+  <label class="switch-row">
+    <span><b>Own host only</b><small id="host-label">Hide third-party URLs</small></span>
+    <input type="checkbox" id="own-host" role="switch">
+  </label>
+
+  <input type="search" id="search" placeholder="Search URLs..." aria-label="Search URLs">
+  <div id="views"></div>
+
+  <div id="type-filters" hidden>
+    <div class="type-heading">
+      <b>File types</b>
+      <button class="link-button" id="tick-all">Tick all</button>
+      <button class="link-button" id="tick-none">Untick all</button>
+    </div>
+    <div id="type-list"></div>
   </div>
-  <div id="filters"></div>
-  <div>Found: <span id="count">0</span></div>
+
   <div id="results"></div>
+
+  <footer>
+    <span>Showing <b id="count">0</b></span>
+    <button id="download">Download .txt</button>
+    <button id="copy" class="primary">Copy all</button>
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>
