@@ -10,13 +10,14 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { width: 460px; height: 580px; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--background); color: var(--text); font: 12px -apple-system, "Segoe UI", Arial, sans-serif; }
+  body { width: 460px; height: 580px; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; background: var(--background); color: var(--text); font: 12px -apple-system, "Segoe UI", Arial, sans-serif; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 5px 10px; }
   button:hover:not(:disabled) { border-color: var(--accent); }
   button:disabled { opacity: .45; cursor: default; }
   button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--background); font-weight: 600; }
+  body > * { flex-shrink: 0; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   h1 { font-size: 14px; margin: 0; }
   #status { color: var(--muted); }
@@ -32,10 +33,10 @@
   .type-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
   .type-heading b { margin-right: auto; }
   .link-button { border: none; background: none; padding: 0; color: var(--accent); }
-  #type-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 58px; overflow-y: auto; }
-  #type-list label { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
-  #type-list input { margin: 0; accent-color: var(--accent); }
-  #results { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  #type-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  #type-list label { display: flex; align-items: center; gap: 4px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; white-space: nowrap; cursor: pointer; }
+  #type-list input { flex: none; width: 12px; height: 12px; margin: 0; accent-color: var(--accent); }
+  #results { flex: 1 0 170px; height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
   .group-title { position: sticky; top: 0; padding: 4px 8px; background: var(--surface); font-weight: 600; }
   .row { padding: 4px 8px; border-bottom: 1px solid var(--border); word-break: break-all; }
   .row a { color: var(--text); text-decoration: none; }
